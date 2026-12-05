@@ -20,12 +20,12 @@ delib.module {
 
           yt-dlp = pkgs.yt-dlp.overrideAttrs (
             finalAttrs: oldAttrs: {
-              version = "2026.08.19";
+              version = "2026.12.06";
               src = pkgs.fetchFromGitHub {
                 owner = "yt-dlp";
                 repo = "yt-dlp";
                 rev = finalAttrs.version;
-                hash = "sha256-BM5ZeGTmHq+1xH6G/zsuCtjLgYgfRA11ya0zIHK5p4g=";
+                hash = "sha256-JVbE0mhbrygY9w3sKAf7kUawz9flY4UXHF+W1WsZSRw=";
               };
               propagatedBuildInputs = map (
                 dep: if dep.pname or "" == "yt-dlp-ejs" then yt-dlp-ejs else dep
