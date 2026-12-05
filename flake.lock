@@ -634,11 +634,11 @@
         "twist": "twist"
       },
       "locked": {
-        "lastModified": 1794382543,
-        "narHash": "sha256-gwVQzwlvxVFClt1tAvx4m6qwEoug9RvGvZw8lb8i3cc=",
+        "lastModified": 1796454392,
+        "narHash": "sha256-HMcuQEvNsw1Y7jHqj944ZqDJJkTViXLois6KJI7wtj8=",
         "ref": "refs/heads/main",
-        "rev": "d986e8c4ec2f29d5302c305594cd7d29e711258a",
-        "revCount": 68,
+        "rev": "16e94bd509b537c56edb47e71549b7c21144061a",
+        "revCount": 77,
         "type": "git",
         "url": "https://github.com/Azlle/.ml-twist"
       },
