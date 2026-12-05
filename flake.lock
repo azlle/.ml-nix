@@ -603,10 +603,10 @@
     "ml-secrets": {
       "flake": false,
       "locked": {
-        "lastModified": 1792461348,
-        "narHash": "sha256-CWL7QK/SZgcmhmf9EwsRe1+K3g3Rn9q2hj0hznT9h68=",
+        "lastModified": 1796462607,
+        "narHash": "sha256-+LphWvWpZEXmn5C8tl3q6zboriLMleJKdwfAm2o7Ve0=",
         "ref": "refs/heads/main",
-        "rev": "4b1ae0a318223691d21efc5e19887a60754ab94f",
+        "rev": "bab7602c9e6db5d8d7278aa4112fb2d442857bb9",
         "shallow": true,
         "type": "git",
         "url": "ssh://git@github.com/Azlle/.ml-secrets.git"
@@ -1140,6 +1140,7 @@
         "quadlet-nix": "quadlet-nix",
         "sops-nix": "sops-nix",
         "treefmt-nix": "treefmt-nix_2",
+        "tweet2ss": "tweet2ss",
         "wezterm": "wezterm",
         "zen-browser": "zen-browser"
       }
@@ -1298,6 +1299,26 @@
         "owner": "numtide",
         "repo": "treefmt-nix",
         "type": "github"
+      }
+    },
+    "tweet2ss": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796534629,
+        "narHash": "sha256-REtr0EXAAg7vC3QvWPgF2dsMHNQK4uD9//GFdAfpZ3U=",
+        "ref": "refs/heads/main",
+        "rev": "2d75597d50b78becbf6ed5a471eaa35b0f7afc75",
+        "revCount": 11,
+        "type": "git",
+        "url": "ssh://git@git-ssh.melocy.cc:2222/azlle/tweet2ss.git"
+      },
+      "original": {
+        "type": "git",
+        "url": "ssh://git@git-ssh.melocy.cc:2222/azlle/tweet2ss.git"
       }
     },
     "twist": {

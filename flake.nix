@@ -46,6 +46,11 @@
       flake = false;
     };
 
+    tweet2ss = {
+      url = "git+ssh://git@git-ssh.melocy.cc:2222/azlle/tweet2ss.git";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     zen-browser = {
       url = "github:0xc000022070/zen-browser-flake";
       inputs = {
