@@ -8,15 +8,23 @@ delib.module {
       (
         { pkgs, wsl, ... }:
         let
-          yt-dlp-ejs = pkgs.python3Packages.yt-dlp-ejs.overrideAttrs (finalAttrs: {
-            version = "0.8.0";
-            src = pkgs.fetchFromGitHub {
-              owner = "yt-dlp";
-              repo = "ejs";
-              rev = finalAttrs.version;
-              hash = "sha256-+tOA9sPk0BGJHFQCoAC8y5Bz3UcjgIPDQ8WDPkRlW5k=";
-            };
-          });
+          yt-dlp-ejs = pkgs.python3Packages.yt-dlp-ejs.overrideAttrs (
+            finalAttrs: _: {
+              version = "0.9.0";
+              src = pkgs.fetchFromGitHub {
+                owner = "yt-dlp";
+                repo = "ejs";
+                tag = finalAttrs.version;
+                hash = "sha256-FcPmzfDM+mkxAxY4+MsMjgelQdb33z81351pNeBFKaM=";
+              };
+              pnpmDeps = pkgs.fetchPnpmDeps {
+                inherit (finalAttrs) pname version src;
+                pnpm = pkgs.pnpm_10;
+                fetcherVersion = 3;
+                hash = "sha256-95++ahL7kOLuD79jwYy4Qs7K2Ai8OCqib/0ZzN2c4+c=";
+              };
+            }
+          );
 
           yt-dlp = pkgs.yt-dlp.overrideAttrs (
             finalAttrs: oldAttrs: {
