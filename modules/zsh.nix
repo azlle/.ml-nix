@@ -27,6 +27,20 @@ delib.module {
             enable = true;
             enableCompletion = false;
 
+            history = {
+              size = 100000;
+              save = 100000;
+              append = false;
+              extended = false;
+              expireDuplicatesFirst = true;
+              findNoDups = false;
+              ignoreAllDups = true;
+              ignoreDups = true;
+              ignoreSpace = true;
+              saveNoDups = true;
+              share = true;
+            };
+
             initContent = mkMerge [
               (mkOrder 500 ''
                 # zmodload zsh/zprof
@@ -39,7 +53,6 @@ delib.module {
 
               (mkOrder 1000 ''
                 source "$ZSH_HOME/comp.zsh"
-                source "$ZSH_HOME/history.zsh"
                 source "$ZSH_HOME/keychain.zsh"
               '')
 
