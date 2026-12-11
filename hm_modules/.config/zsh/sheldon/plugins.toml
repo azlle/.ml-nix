@@ -11,6 +11,11 @@ github = "romkatv/powerlevel10k"
 local = "~/.config/zsh/p10k-config"
 # source = ".p10k.zsh"
 
+[plugins.comp]
+local = "~/.config/zsh"
+use = ["comp.zsh"]
+apply = ["defer"]
+
 [plugins.fast-syntax-highlighting]
 github = "zdharma-continuum/fast-syntax-highlighting"
 apply = ["defer"]

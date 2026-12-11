@@ -63,12 +63,10 @@ delib.module {
                 export LANG=en_US.UTF-8
                 ZSH_HOME="''${XDG_CONFIG_HOME:-$HOME/.config}/zsh"
 
-                # source "$ZSH_HOME/zcompile.zsh"
                 source "$ZSH_HOME/setopt.zsh"
               '')
 
               (mkOrder 1000 ''
-                source "$ZSH_HOME/comp.zsh"
                 source "$ZSH_HOME/keychain.zsh"
               '')
 
@@ -77,7 +75,6 @@ delib.module {
                 source "$ZSH_HOME/alias.zsh"
                 source "$ZSH_HOME/bindkey.zsh"
 
-                # zsh-defer unfunction source
                 # zprof
               '')
             ];
