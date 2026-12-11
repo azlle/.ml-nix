@@ -10,6 +10,7 @@ delib.module {
           pkgs,
           config,
           lib,
+          wsl,
           ...
         }:
         with lib;
@@ -18,10 +19,17 @@ delib.module {
             source = config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.ml-nix/hm_modules/.config/zsh";
           };
 
-          home.packages = with pkgs; [
-            sheldon
-            keychain
-          ];
+          home.packages =
+            with pkgs;
+            [
+              sheldon
+              keychain
+            ]
+            ++ optionals wsl [
+              (writeShellScriptBin "wsl.exe" ''
+                exec /mnt/c/WINDOWS/system32/wsl.exe "$@"
+              '')
+            ];
 
           programs.zsh = {
             enable = true;
@@ -42,6 +50,14 @@ delib.module {
             };
 
             initContent = mkMerge [
+              (mkIf wsl (
+                mkOrder 450 ''
+                  # Strip slow Windows /mnt/* directories from PATH so zsh's $commands hash
+                  # scan (e.g. Powerlevel10k _p9k_init_ssh) does not stall over 9P.
+                  path=(''${path:#/mnt/*})
+                ''
+              ))
+
               (mkOrder 500 ''
                 # zmodload zsh/zprof
                 export LANG=en_US.UTF-8
