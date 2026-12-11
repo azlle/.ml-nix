@@ -61,9 +61,6 @@ delib.module {
                 source "$ZSH_HOME/alias.zsh"
                 source "$ZSH_HOME/bindkey.zsh"
 
-                [ -n "$EAT_SHELL_INTEGRATION_DIR" ] && \
-                  source "$EAT_SHELL_INTEGRATION_DIR/zsh"
-
                 # zsh-defer unfunction source
                 # zprof
               '')

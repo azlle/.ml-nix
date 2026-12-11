@@ -27,15 +27,6 @@ apply = ["defer"]
 github = "Aloxaf/fzf-tab"
 apply = ["defer"]
 
-[plugins.fzf-tab.hooks]
-post = """
-zsh-defer -c '
-if [[ "$TERM" == "eat-"* ]] || [[ "$INSIDE_EMACS" == *eat* ]]; then
-  disable-fzf-tab
-fi
-'
-"""
-
 [plugins.zsh-abbr]
 github = "olets/zsh-abbr"
 apply = ["defer"]
