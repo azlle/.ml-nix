@@ -142,6 +142,9 @@ in
           "tank/main" = common;
           "tank/nextcloud" = common;
           "tank/forgejo" = common;
+          "rpool/system/root" = common;
+          "rpool/system/var" = common;
+          "rpool/user/home" = common;
         };
     };
   };
