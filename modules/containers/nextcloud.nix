@@ -320,8 +320,8 @@ delib.module {
           nextcloud = {
             inherit (ncUser) uid;
             containerConfig = {
-              # Keep PHP >= 8.5.12 (CVE-2026-109618/109619): 34.0.4-apache and older tags are not rebuilt.
-              Image = "docker.io/library/nextcloud:34.0.5-apache";
+              # Keep PHP >= 8.5.13 (CVE-2026-129474/129496): 34.0.5-apache and older tags are not rebuilt.
+              Image = "docker.io/library/nextcloud:34.0.6-apache";
               ContainerName = "nextcloud";
               Network = "nextcloud.network";
               Environment = {
