@@ -42,6 +42,7 @@ delib.host {
     ./parts/alerts.nix
     ./parts/fancontrol.nix
     ./parts/ups.nix
+    ./parts/music.nix
   ];
 
   home = _: {
