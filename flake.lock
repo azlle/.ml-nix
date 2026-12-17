@@ -468,11 +468,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1788355065,
-        "narHash": "sha256-gAz5oTI7ur34CfuakQduiQd/2ZhO62Bn2XXg08nZYYQ=",
+        "lastModified": 1796710576,
+        "narHash": "sha256-CtXp+8J+20o1ujJIWB8DDrRlKYeEKhdS8BHajrOI93E=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "d9d750e4fc11c10cab2da677bdd31e427f3a3a71",
+        "rev": "8eb1f6c4d3ab977a0d154dd4f057cdebefaacc1e",
         "type": "github"
       },
       "original": {
@@ -634,11 +634,11 @@
         "twist": "twist"
       },
       "locked": {
-        "lastModified": 1796454392,
-        "narHash": "sha256-HMcuQEvNsw1Y7jHqj944ZqDJJkTViXLois6KJI7wtj8=",
+        "lastModified": 1796967784,
+        "narHash": "sha256-1dsA8jEWaGrlpYe3hQLBW3Qjk/iNuJyIenyKEwFCHBA=",
         "ref": "refs/heads/main",
-        "rev": "16e94bd509b537c56edb47e71549b7c21144061a",
-        "revCount": 77,
+        "rev": "f0e5afe63e0b07f0894713d45ec0264b90b88408",
+        "revCount": 92,
         "type": "git",
         "url": "https://github.com/Azlle/.ml-twist"
       },
@@ -989,11 +989,11 @@
     },
     "nixpkgs_9": {
       "locked": {
-        "lastModified": 1793540411,
-        "narHash": "sha256-fiPJ88izTVucjeo2EQ3jk4aWmLg03I1D4vxnX2QjEgE=",
+        "lastModified": 1796087880,
+        "narHash": "sha256-P2MPChVGraSc3Lt8RCUpTwu07reSinLxqmVV/rzq2io=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "0bb2eedc20e4739f29e8045034f2828ad7054f8f",
+        "rev": "c555305170f8bdcc9d420912c04cdf3d6d61d08c",
         "type": "github"
       },
       "original": {
