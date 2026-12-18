@@ -43,10 +43,24 @@
     };
   };
 
+  # Server doesn't use LLMNR/mDNS discovery; stop listening on UDP 5353/5355.
+  services.resolved.settings.Resolve = {
+    LLMNR = "false";
+    MulticastDNS = "false";
+  };
+
   systemd.network.networks."10-lan" = {
     matchConfig.Name = "en*";
     address = [ "${lan.plainasia}/24" ];
     routes = [ { Gateway = lan.gateway; } ];
-    linkConfig.RequiredForOnline = "routable";
+    # LAN is IPv4-only; disable IPv6LL/RA on en* so networkd-wait-online doesn't wait ~2s for IPv6LL DAD.
+    networkConfig = {
+      LinkLocalAddressing = "no";
+      IPv6AcceptRA = false;
+    };
+    linkConfig = {
+      RequiredForOnline = "routable";
+      RequiredFamilyForOnline = "ipv4";
+    };
   };
 }

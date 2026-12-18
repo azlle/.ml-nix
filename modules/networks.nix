@@ -18,7 +18,10 @@ delib.module {
             nftables.enable = true;
             useDHCP = false;
             hostName = hostname;
-            nameservers = [ "8.8.8.8" ];
+            nameservers = [
+              "8.8.8.8"
+              "8.8.4.4"
+            ];
             extraHosts = "127.0.0.1 suki-kira.com";
             firewall = {
               enable = true;
