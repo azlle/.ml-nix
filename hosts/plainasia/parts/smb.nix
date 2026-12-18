@@ -17,14 +17,27 @@
 
   services.samba = {
     enable = true;
-    openFirewall = true;
+    # openFirewall は NetBIOS (137-139) も開けてしまうため無効にし、下で 445/tcp のみ許可する。
+    openFirewall = false;
+    # SMB3 over 445/tcp 専用運用のため、NetBIOS (nmbd) と AD 連携 (winbindd) は不要。
+    nmbd.enable = false;
+    winbindd.enable = false;
     settings = {
       global = {
-        "netbios name" = "plainasia";
         workgroup = "WORKGROUP";
         "server string" = "plainasia";
         security = "user";
-        "vfs objects" = "acl_xattr";
+        "server min protocol" = "SMB3_00";
+        "smb ports" = "445";
+        "disable netbios" = "yes";
+        "aio read size" = 1;
+        "aio write size" = 1;
+        "use sendfile" = "yes";
+        deadtime = 15;
+        "load printers" = "no";
+        printing = "bsd";
+        "printcap name" = "/dev/null";
+        "vfs objects" = "acl_xattr io_uring";
         "map acl inherit" = "yes";
       };
       main = {
@@ -43,6 +56,8 @@
       };
     };
   };
+
+  networking.firewall.allowedTCPPorts = [ 445 ];
 
   # SMBは独自のパスワードDB (tdbsam) を持ち、Linuxログインパスワードとは
   # 別管理。switch/boot毎に冪等に同じパスワードを設定し直す (既存ユーザーへの
