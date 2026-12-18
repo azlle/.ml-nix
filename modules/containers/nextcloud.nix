@@ -3,6 +3,7 @@
   delib,
   config,
   inputs,
+  lib,
   pkgs,
   ...
 }:
@@ -172,8 +173,22 @@ delib.module {
       extraPhpIni = pkgs.writeText "nextcloud-extra.ini" ''
         max_execution_time = 3600
         opcache.interned_strings_buffer = 32
-        opcache.memory_consumption = 128
+        opcache.memory_consumption = 256
+        opcache.max_accelerated_files = 10000
+        opcache.revalidate_freq = 60
         session.upload_progress.enabled = 0
+      '';
+
+      # Nextcloud's apache image defaults to MaxSpareServers 10 (~90MB each -> ~900MB idle).
+      # Keep fewer warm prefork workers for a small personal server while allowing burst up to 50.
+      extraApacheMpmConf = pkgs.writeText "zz-mpm-prefork.conf" ''
+        <IfModule mpm_prefork_module>
+          StartServers             2
+          MinSpareServers          2
+          MaxSpareServers          5
+          MaxRequestWorkers        50
+          MaxConnectionsPerChild   1000
+        </IfModule>
       '';
     in
     {
@@ -204,12 +219,15 @@ delib.module {
         };
 
       # Same pattern as forgejo.nix. Container root maps to this user; every
-      # other container uid maps into its subuid range.
+      # other container uid maps into its subuid range. Placed under
+      # /var/lib/containers (rpool/local/containers: atime=off, excluded from
+      # sanoid snapshots) so container image layers don't bloat rpool/system/var
+      # snapshots.
       users.users.nextcloud = {
         isSystemUser = true;
         uid = 991;
         group = "nextcloud";
-        home = "/var/lib/nextcloud-podman";
+        home = "/var/lib/containers/nextcloud";
         createHome = true;
         linger = true;
         autoSubUidGidRange = true;
@@ -220,7 +238,6 @@ delib.module {
         enable = true;
         dockerCompat = true;
         defaultNetwork.settings.dns_enabled = true;
-        autoPrune.enable = true;
       };
 
       virtualisation.quadlet = {
@@ -261,6 +278,22 @@ delib.module {
                 POSTGRES_USER = "nextcloud";
                 POSTGRES_PASSWORD_FILE = "/run/secrets/postgres-password";
               };
+              # Tune Postgres for 32GB host + ZFS ARC/L2ARC and cut the default 5-min checkpoint
+              # churn that bloats daily ZFS snapshots. Safe to set full_page_writes=off on ZFS CoW
+              # once tank/nextcloud/postgres is aligned to recordsize=8K (matching Postgres's 8K pages).
+              Exec = lib.concatStringsSep " " [
+                "postgres"
+                "-c shared_buffers=512MB"
+                "-c effective_cache_size=4GB"
+                "-c work_mem=16MB"
+                "-c maintenance_work_mem=128MB"
+                "-c checkpoint_timeout=15min"
+                "-c checkpoint_completion_target=0.9"
+                "-c wal_compression=lz4"
+                "-c full_page_writes=off"
+                "-c random_page_cost=1.5"
+                "-c log_checkpoints=off"
+              ];
               Volume = [
                 # postgres 18+ の公式イメージは /var/lib/postgresql/data ではなく
                 # /var/lib/postgresql 単体へのマウントを前提に変わった (内部で
@@ -296,7 +329,9 @@ delib.module {
               # config.php の 'redis' => ['host' => 'redis'] も同様に決め打ち。
               NetworkAlias = "redis";
               Entrypoint = "sh";
-              Exec = ''-c 'exec valkey-server --requirepass "$(cat /run/secrets/redis-password)"' '';
+              # Cache/session/locking only (no persistent volume): disable RDB/AOF snapshots
+              # so valkey doesn't periodically write dump.rdb onto the container overlayfs.
+              Exec = ''-c 'exec valkey-server --requirepass "$(cat /run/secrets/redis-password)" --save "" --appendonly no --maxmemory 256mb --maxmemory-policy allkeys-lru' '';
               Volume = [ "${stagedSecret "redis-password"}:/run/secrets/redis-password:ro" ];
             };
             unitConfig = {
@@ -360,6 +395,7 @@ delib.module {
                 "${stagedSecret "admin-password"}:/run/secrets/admin-password:ro"
                 "${extraConfigPhp}:/var/www/html/config/extra.config.php:ro"
                 "${extraPhpIni}:/usr/local/etc/php/conf.d/zz-extra.ini:ro"
+                "${extraApacheMpmConf}:/etc/apache2/conf-enabled/zz-mpm-prefork.conf:ro"
               ];
               PublishPort = [ "127.0.0.1:${toString httpPort}:80" ];
               # 旧環境 (N100/8GB) の cpus:2/memory:4096 は非力なハード向けの
@@ -457,6 +493,7 @@ delib.module {
             overrideStrategy = "asDropin";
             unitConfig = {
               RequiresMountsFor = [
+                "/var/lib/containers"
                 "${dataDir}/appdata"
                 "${dataDir}/userdata"
                 "${dataDir}/postgres"

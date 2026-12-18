@@ -29,14 +29,17 @@ delib.module {
       forgejoUser = config.users.users.forgejo;
     in
     {
-      # home (/var/lib/forgejo-podman) はForgejo自体のデータ(dataDir)とは
+      # home (/var/lib/containers/forgejo) はForgejo自体のデータ(dataDir)とは
       # 別物で、rootless podman自身のストレージ(イメージ/コンテナlayer)置き場
-      # でしかないのでtank配下に置く必要はない。
+      # でしかないのでtank配下に置く必要はない。/var/lib/containers
+      # (rpool/local/containers: atime=off, sanoidスナップショット対象外) 配下に
+      # 置いて、イメージ更新時のレイヤーがrpool/system/varのスナップショットに
+      # 積もらないようにする。
       users.users.forgejo = {
         isSystemUser = true;
         uid = 990;
         group = "forgejo";
-        home = "/var/lib/forgejo-podman";
+        home = "/var/lib/containers/forgejo";
         createHome = true;
         linger = true;
         autoSubUidGidRange = true;
@@ -61,22 +64,27 @@ delib.module {
         forgejo-fix-ownership = {
           description = "Ensure ${dataDir} is owned by the forgejo user";
           unitConfig.RequiresMountsFor = [ dataDir ];
+          path = [
+            pkgs.coreutils
+            pkgs.findutils
+          ];
           serviceConfig = {
             Type = "oneshot";
-            ExecStart = "${pkgs.coreutils}/bin/chown -R ${toString forgejoUser.uid}:${toString forgejoUser.uid} ${dataDir}";
+            # Only chown mismatched files so ZFS doesn't rewrite ctime/CoW metadata
+            # across the entire dataset on every boot (which bloats daily snapshots).
+            ExecStart = pkgs.writeShellScript "forgejo-fix-ownership" ''
+              set -eu
+              uid=${toString forgejoUser.uid}
+              find ${dataDir} -xdev \( -not -uid "$uid" -o -not -gid "$uid" \) -exec chown -h "$uid:$uid" {} +
+            '';
           };
         };
 
         # virtualisation.podman.autoPrune (nixpkgs本体) が生成するpodman-prune.
-        # serviceはrequires=podman.serviceの素のsystemユニットで、root所有の
-        # rootfulなpodmanストレージ(/var/lib/containers/storage)にしか
-        # ExecStart = podman system prune -fを投げない。rootlessでuid 990
-        # 専用のストレージ(/var/lib/forgejo-podman)に切り出した時点でそちら
-        # の対象から外れる (quadlet/oci-containersの違いは無関係 — rootfulで
-        # 動く限りは元々同じストレージを共有しているので、Nextcloud含め
-        # 既存のautoPruneはそのまま効き続ける)。同じ理屈をforgejo自身の
-        # ストレージにも適用するため、User=でuid 990として実行するだけの
-        # 専用unitを用意する。
+        # serviceはroot所有のrootfulなpodmanストレージ(/var/lib/containers/storage)
+        # にしか ExecStart = podman system prune -f を投げないため無効化し、
+        # rootlessなuid 990専用のストレージ(/var/lib/containers/forgejo)に対して
+        # User=でuid 990として実行する専用unitを用意する。
         forgejo-podman-prune = {
           description = "Prune forgejo's rootless podman resources";
           after = [ "user@${toString forgejoUser.uid}.service" ];
@@ -117,7 +125,10 @@ delib.module {
         "user@${toString forgejoUser.uid}" = {
           overrideStrategy = "asDropin";
           unitConfig = {
-            RequiresMountsFor = [ dataDir ];
+            RequiresMountsFor = [
+              "/var/lib/containers"
+              dataDir
+            ];
             Requires = [ "forgejo-fix-ownership.service" ];
             After = [ "forgejo-fix-ownership.service" ];
           };
@@ -128,7 +139,6 @@ delib.module {
         enable = true;
         dockerCompat = true;
         defaultNetwork.settings.dns_enabled = true;
-        autoPrune.enable = true;
       };
 
       virtualisation.quadlet = {
