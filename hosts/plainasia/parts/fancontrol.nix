@@ -19,9 +19,18 @@
 # 下限は実質「完全停止」ではなく常時810rpm程度のベース風量になるので、
 # start=60/stop=0として渡す(stop=0は文字通りの停止ではなく、このベース風量
 # 状態を指す)。
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 {
-  boot.kernelModules = [ "nct6775" ];
+  # drivetemp exposes SATA HDD temperatures via hwmon so hddfancontrol reads them
+  # natively instead of spawning smartctl on every poll.
+  boot.kernelModules = [
+    "nct6775"
+    "drivetemp"
+  ];
+
+  # nixpkgs's hddfancontrol module unconditionally enables hddtemp (TCP 7634),
+  # which is unused once drivetemp handles temperature probing natively.
+  hardware.sensor.hddtemp.enable = lib.mkForce false;
 
   environment.systemPackages = [ pkgs.lm_sensors ];
 
