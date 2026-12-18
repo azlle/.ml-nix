@@ -48,7 +48,11 @@ in
 
     zpool.rpool = {
       type = "zpool";
-      options.cachefile = "none";
+      options = {
+        # SPCC NVMe reports 512B physical sectors; pin ashift=12 to avoid 512B write amplification.
+        ashift = "12";
+        cachefile = "none";
+      };
 
       rootFsOptions = {
         compression = "zstd";
@@ -56,8 +60,11 @@ in
         # Pool default so all datasets inherit it; needed for all users to read journald logs.
         acltype = "posixacl";
         xattr = "sa";
+        # Allow larger dnodes on demand so xattr=sa (POSIX ACLs, Podman overlayfs) avoids spill blocks.
+        dnodesize = "auto";
 
-        relatime = "on";
+        # Avoid CoW metadata writes and daily snapshot churn on read-only access.
+        atime = "off";
         mountpoint = "none";
 
         # Opt-in only: datasets that need snapshots enable it individually.
@@ -76,20 +83,21 @@ in
         "local/nix" = {
           type = "zfs_fs";
           mountpoint = "/nix";
-          options = {
-            mountpoint = "legacy";
-            atime = "off";
-          };
+          options.mountpoint = "legacy";
         };
 
         # Container image layers. Persistent data lives on tank, so no snapshots needed here.
         "local/containers" = {
           type = "zfs_fs";
           mountpoint = "/var/lib/containers";
-          options = {
-            mountpoint = "legacy";
-            atime = "off";
-          };
+          options.mountpoint = "legacy";
+        };
+
+        # Navidrome transcoding/image cache (up to 1GB); excluded from daily snapshots.
+        "local/navidrome-cache" = {
+          type = "zfs_fs";
+          mountpoint = "/var/cache/navidrome";
+          options.mountpoint = "legacy";
         };
 
         # OS state.

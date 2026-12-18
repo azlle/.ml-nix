@@ -19,7 +19,8 @@
       DefaultDownsamplingFormat = "opus";
       EnableTranscodingConfig = false;
       AutoTranscodeDownload = false;
-      # Cache lives on rpool/system/var, which sanoid snapshots daily.
+      # Cache lives on rpool/local/navidrome-cache (atime=off, excluded from sanoid snapshots).
+      CacheFolder = "/var/cache/navidrome";
       TranscodingCacheSize = "1GB";
       # No limiter: it forces cancellation, so ffmpeg stops filling the cache.
       Transcoding = {
@@ -32,12 +33,23 @@
   };
 
   # The module's tmpfiles rule would create MusicFolder before tank is imported,
-  # and the service doesn't wait for the mount; same trap as forgejo.nix.
-  systemd.tmpfiles.settings.navidromeDirs.${config.services.navidrome.settings.MusicFolder} =
-    lib.mkForce { };
-  systemd.services.navidrome.unitConfig.RequiresMountsFor = [
-    config.services.navidrome.settings.MusicFolder
-  ];
+  # and for CacheFolder it runs before var-cache-navidrome.mount (and `d` won't
+  # fix ownership of a freshly mounted ZFS dataset root). Let systemd's
+  # CacheDirectory manage /var/cache/navidrome after the mount is ready.
+  systemd.tmpfiles.settings.navidromeDirs = {
+    ${config.services.navidrome.settings.MusicFolder} = lib.mkForce { };
+    ${config.services.navidrome.settings.CacheFolder} = lib.mkForce { };
+  };
+  systemd.services.navidrome = {
+    unitConfig.RequiresMountsFor = [
+      config.services.navidrome.settings.MusicFolder
+      config.services.navidrome.settings.CacheFolder
+    ];
+    serviceConfig = {
+      CacheDirectory = "navidrome";
+      CacheDirectoryMode = "0700";
+    };
+  };
 
   networking.firewall.extraInputRules = ''
     iifname ${config.services.tailscale.interfaceName} tcp dport ${toString config.services.navidrome.settings.Port} accept
