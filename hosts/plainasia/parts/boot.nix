@@ -1,52 +1,55 @@
 # hosts/plainasia/parts/boot.nix
 {
   config,
-  lib,
   pkgs,
-  inputs,
   ...
 }:
-let
-  inherit (lib) mkForce;
-  inherit (lib.kernel) no yes;
-
-  # latest, not LTS: CachyOS's LTS lagged on the CVE-2026-99999 fix.
-  # Scheduler/preempt/tick stay at defaults (EEVDF, full, 1000Hz), not the `server` preset:
-  # its PREEMPT_NONE has too high a worst-case latency next to game servers.
-  cachyKernel = pkgs.cachyosKernels.linux-cachyos-latest-lto-x86_64-v3.override {
-    # THP "always" causes khugepaged latency spikes with ZFS ARC + Postgres + PHP; use madvise.
-    hugepage = "madvise";
-
-    # Default to BBRv3: throughput on high-latency paths (Cloudflare Tunnel), shorter queues than CUBIC.
-    # Not the README's `bbr3 = true`: it builds BBRv1 in, which makes the v3 module fail to load
-    # (same BPF kfuncs), so the Kconfig is set directly.
-    structuredExtraConfig = {
-      TCP_CONG_BBR = mkForce no;
-      TCP_CONG_BBR3 = mkForce yes;
-      DEFAULT_BBR = mkForce no;
-      DEFAULT_BBR3 = mkForce yes;
-    };
-  };
-  cachyHelpers = pkgs.callPackage "${inputs.nix-cachyos-kernel}/helpers.nix" { };
-in
 {
   boot = {
-    # Some out-of-tree modules hardcode gcc; the clang (LTO) kernel needs cc (LLVMOverride).
-    # ZFS uses callPackage because `.override { kernel }` keeps the stock KBUILD_OUTPUT ("Permission denied").
-    # See: https://github.com/xddxdd/nix-cachyos-kernel/issues/67#issuecomment-4305704829
-    kernelPackages = cachyHelpers.kernelModuleLLVMOverride (
-      (pkgs.linuxKernel.packagesFor cachyKernel).extend (
-        final: _prev: {
-          zfs_cachyos = final.callPackage "${inputs.nix-cachyos-kernel}/zfs-cachyos" {
-            inherit (inputs.nix-cachyos-kernel) inputs;
-            variant = cachyKernel.zfsVariant;
-          };
-        }
-      )
-    );
+    # latest, not LTS: CachyOS's LTS lagged on the CVE-2026-99999 fix.
+    # Scheduler/preempt/tick stay at defaults (EEVDF, full, 1000Hz), not the `server` preset:
+    # its PREEMPT_NONE has too high a worst-case latency next to game servers.
+    # Keep the stock prebuilt package (no .override) so both kernel and zfs_cachyos hit
+    # cache.lantian.pub instead of locally compiling an LTO kernel on every update.
+    kernelPackages = pkgs.cachyosKernels.linuxPackages-cachyos-latest-lto-x86_64-v3;
+
+    # Both tcp_bbr and tcp_bbr3 are built as modules (=m) in the stock prebuilt kernel,
+    # so loading only tcp_bbr3 avoids the BPF kfuncs conflict with built-in BBRv1 without
+    # overriding the kernel.
+    kernelModules = [
+      "sch_fq"
+      "tcp_bbr3"
+    ];
+
+    # Headless wired server: skip unused onboard Wi-Fi, Bluetooth, and HD Audio drivers.
+    blacklistedKernelModules = [
+      "iwlwifi"
+      "iwlmvm"
+      "btusb"
+      "bluetooth"
+      "snd_hda_intel"
+    ];
+
+    kernel.sysctl = {
+      # BBRv3 + fq: throughput/shorter queues on WAN paths (Cloudflare Tunnel, external Tailscale).
+      "net.core.default_qdisc" = "fq";
+      "net.ipv4.tcp_congestion_control" = "bbr3";
+      # Recover from PMTU blackholes on WAN paths (e.g. Cloudflare Tunnel HTTP/2).
+      "net.ipv4.tcp_mtu_probing" = 1;
+      # CachyOS defaults swappiness=100; lower it so JVM heaps (Minecraft) and services
+      # aren't pushed to zswap/NVMe swap ahead of ZFS ARC reclaim.
+      "vm.swappiness" = 10;
+      # Desktop TTY autogrouping is unnecessary on a headless server.
+      "kernel.sched_autogroup_enabled" = 0;
+    };
 
     kernelParams = [
       "amd_pstate=active" # AMD P-State EPP driver (Zen3+)
+      # THP "always" causes khugepaged latency spikes with ZFS ARC + Postgres + PHP; use madvise.
+      "transparent_hugepage=madvise"
+      # Feed only MFU (2+ hits) data and metadata into L2ARC so one-off bulk reads don't
+      # evict hot data or burn TBW on the KIOXIA cache NVMe.
+      "zfs.l2arc_mfuonly=1"
     ];
 
     supportedFilesystems = [ "zfs" ];
@@ -85,12 +88,20 @@ in
   };
 
   services = {
+    # /var/log/journal lives on rpool/system/var (daily 30d sanoid snapshots); cap its size.
+    journald.settings.Journal = {
+      SystemMaxUse = "200M";
+      MaxRetentionSec = "1month";
+    };
+
     zfs = {
       autoScrub = {
         enable = true;
         # 旧TrueNASの実設定 (storage_scrub) を踏襲しつつ、LONG SMARTテストと
         # 同じ2時台に揃える (14日と28日は絶対に重ならないので衝突しない)。
+        # NixOS既定の RandomizedDelaySec=6h で朝方にズレるのを防ぐため0に固定。
         interval = "*-*-14 02:00:00";
+        randomizedDelaySec = "0";
       };
       trim.enable = true; # NVMe
     };
